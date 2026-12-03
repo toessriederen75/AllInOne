@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.0
+- New: Quest tracker (Quests). All quests of your log, grouped by place like the quest log (zone, dungeon, class, city – the current zone first), with level, dungeon/raid/elite tag, objectives and "Quest Complete!". Quests that need an item get its button in front – one click uses it (with count and cooldown). Places folded in the quest log are read too. Click a place or quest to fold it, Shift-click to link the quest in the chat, right-click to hide a quest; click the title to fold all, Alt + drag to move it. Blizzard's tracker is hidden while it is on (switchable).
+
 ## 2.19.4
 - Chat: on clients with protected ("secret") chat values the chat windows' AddMessage is no longer replaced, and the chat filters are taken out inside instances – prevents errors in battlegrounds.
 

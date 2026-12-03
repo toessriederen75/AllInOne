@@ -23,6 +23,7 @@ Bags.lua
 
 Modules\Merchant.lua
 Modules\Quests.lua
+Modules\QuestTracker.lua
 Modules\Buffs.lua
 Modules\Consumables.lua
 Modules\InfoBar.lua
