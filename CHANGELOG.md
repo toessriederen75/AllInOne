@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.1
+- Quest tracker: a click on an objective or on "Quest Complete!" opens the map at the quest – on clients with map and quest log in one window with the quest selected, otherwise the map of the quest's place (with Questie installed it marks quest givers and goals there).
+
 ## 2.20.0
 - New: Quest tracker (Quests). All quests of your log, grouped by place like the quest log (zone, dungeon, class, city – the current zone first), with level, dungeon/raid/elite tag, objectives and "Quest Complete!". Quests that need an item get its button in front – one click uses it (with count and cooldown). Places folded in the quest log are read too. Click a place or quest to fold it, Shift-click to link the quest in the chat, right-click to hide a quest; click the title to fold all, Alt + drag to move it. Blizzard's tracker is hidden while it is on (switchable).
 

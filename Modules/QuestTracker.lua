@@ -40,6 +40,7 @@ if GetLocale() == "deDE" then
     L["Click: fold · Shift: link in chat · Right-click: hide"] = "Klick: einklappen · Shift: im Chat verlinken · Rechtsklick: ausblenden"
     L["Click: fold all · Alt + drag: move"] = "Klick: alles einklappen · Alt + Ziehen: verschieben"
     L["Updated after combat"]    = "Wird nach dem Kampf aktualisiert"
+    L["Click: show on the map"]  = "Klick: auf der Karte zeigen"
 end
 
 local defaults = {
@@ -329,6 +330,44 @@ function M:Place()
     f:SetWidth(self.db.width)
 end
 
+-- ---------------------------------------------------------------------------
+-- Showing a quest on the map
+-- ---------------------------------------------------------------------------
+
+local mapIDs   -- map name -> map ID, built the first time it is needed
+
+local function MapByName(name)
+    if not (name and C_Map and C_Map.GetMapChildrenInfo) then return end
+    if not mapIDs then
+        mapIDs = {}
+        for _, root in ipairs({ 947, 946 }) do
+            local ok, list = pcall(C_Map.GetMapChildrenInfo, root, nil, true)
+            if ok and type(list) == "table" then
+                for _, m in ipairs(list) do
+                    if m.name and not mapIDs[m.name] then mapIDs[m.name] = m.mapID end
+                end
+            end
+        end
+    end
+    return mapIDs[name]
+end
+
+--- Opens the map at the quest: the game's quest details where the client
+--- has them (map and quest log in one window), else the map of the quest's
+--- place – where Questie, if installed, marks the quest givers and goals.
+local function OpenQuest(q, place)
+    if q.id and _G.QuestMapFrame_OpenToQuestDetails then
+        if pcall(_G.QuestMapFrame_OpenToQuestDetails, q.id) then return end
+    end
+    local wm = _G.WorldMapFrame
+    if not wm then return end
+    if not wm:IsShown() then
+        if _G.ToggleWorldMap then ToggleWorldMap() else ShowUIPanel(wm) end
+    end
+    local id = MapByName(place) or MapByName(GetRealZoneText and GetRealZoneText())
+    if id and wm.SetMapID then wm:SetMapID(id) end
+end
+
 local function Line(i)
     local l = lines[i]
     if l then return l end
@@ -343,7 +382,10 @@ local function Line(i)
     l:SetScript("OnClick", function(self, button)
         local d = self.data
         if not d then return end
-        if d.group then
+        if d.open then
+            OpenQuest(d.open, d.place)
+            return
+        elseif d.group then
             M.db.folded["g:" .. d.group] = not M.db.folded["g:" .. d.group] or nil
         elseif d.quest then
             local q = d.quest
@@ -360,7 +402,12 @@ local function Line(i)
         M:Update(true)
     end)
     l:SetScript("OnEnter", function(self)
-        if self.data and self.data.quest then
+        if self.data and self.data.open then
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText(self.data.open.title, 1, 1, 1)
+            GameTooltip:AddLine(L["Click: show on the map"], 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        elseif self.data and self.data.quest then
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:SetText(self.data.quest.title, 1, 1, 1)
             GameTooltip:AddLine(L["Click: fold · Shift: link in chat · Right-click: hide"], 0.6, 0.6, 0.6)
@@ -448,15 +495,15 @@ local function Rows(groups)
                 rows[#rows + 1] = { "quest", text, r, gg, b, 8, { quest = q }, q.item }
                 if not (q.id and db.folded["q:" .. q.id]) then
                     if q.done == 1 then
-                        rows[#rows + 1] = { "obj", L["Quest Complete!"], 0.2, 1, 0.2, 20 }
+                        rows[#rows + 1] = { "obj", L["Quest Complete!"], 0.2, 1, 0.2, 20, { open = q, place = g.name } }
                     elseif q.done == -1 then
-                        rows[#rows + 1] = { "obj", L["Quest failed"], 1, 0.2, 0.2, 20 }
+                        rows[#rows + 1] = { "obj", L["Quest failed"], 1, 0.2, 0.2, 20, { open = q, place = g.name } }
                     else
                         for _, o in ipairs(q.objectives) do
                             if not o[2] then
-                                rows[#rows + 1] = { "obj", o[1], 0.9, 0.9, 0.9, 20 }
+                                rows[#rows + 1] = { "obj", o[1], 0.9, 0.9, 0.9, 20, { open = q, place = g.name } }
                             elseif db.showDone then
-                                rows[#rows + 1] = { "obj", o[1], 0.45, 0.45, 0.45, 20 }
+                                rows[#rows + 1] = { "obj", o[1], 0.45, 0.45, 0.45, 20, { open = q, place = g.name } }
                             end
                         end
                     end
