@@ -620,23 +620,49 @@ end
 -- Blizzard's tracker
 -- ---------------------------------------------------------------------------
 
-local BLIZZ = { "QuestWatchFrame", "ObjectiveTrackerFrame", "WatchFrame" }
+local BLIZZ = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" }
 local hookedBlizz = {}
+local hiddenParent
+
+-- Blizzard's tracker is put into a hidden frame (out of combat): then no
+-- Show() of the game brings it back. In combat, where that is not allowed,
+-- it is only made invisible until combat ends.
+local function Hidden()
+    if not hiddenParent then
+        hiddenParent = CreateFrame("Frame")
+        hiddenParent:Hide()
+    end
+    return hiddenParent
+end
+
+local function Wanted() return M.enabled and M.db.hideBlizzard end
+
+local function Apply(t)
+    if Wanted() then
+        if InCombatLockdown() then
+            t:SetAlpha(0)
+            pending = true
+        else
+            if not t.aioParent then t.aioParent = t:GetParent() or UIParent end
+            if t:GetParent() ~= Hidden() then t:SetParent(hiddenParent) end
+            t:SetAlpha(1)
+        end
+    else
+        if InCombatLockdown() then pending = true return end
+        if t.aioParent and t:GetParent() == hiddenParent then t:SetParent(t.aioParent) end
+        t:SetAlpha(1)
+    end
+end
 
 local function BlizzardTracker()
-    local hide = M.enabled and M.db.hideBlizzard
-    if InCombatLockdown() then pending = true return end
     for _, name in ipairs(BLIZZ) do
         local t = _G[name]
         if t then
             if not hookedBlizz[t] then
                 hookedBlizz[t] = true
-                t:HookScript("OnShow", function(self)
-                    if M.enabled and M.db.hideBlizzard and not InCombatLockdown() then self:Hide() end
-                end)
+                t:HookScript("OnShow", function(self) if Wanted() then Apply(self) end end)
             end
-            if hide then t:Hide() elseif not t:IsShown() and t.aioHidden then t:Show() end
-            t.aioHidden = hide or nil
+            Apply(t)
         end
     end
 end
@@ -677,7 +703,16 @@ M:On("ZONE_CHANGED_NEW_AREA", Later)
 M:On("ZONE_CHANGED", Later)
 M:On("BAG_UPDATE_DELAYED", function() ScanBags(); Later() end)
 M:On("BAG_UPDATE_COOLDOWN", function() for _, b in ipairs(buttons) do if b:IsShown() then ItemCooldown(b) end end end)
-M:On("PLAYER_ENTERING_WORLD", function() ScanBags(); BlizzardTracker(); Later() end)
+M:On("PLAYER_ENTERING_WORLD", function()
+    ScanBags(); BlizzardTracker(); Later()
+    -- The game builds its tracker a little later on some clients.
+    C_Timer.After(2, BlizzardTracker)
+end)
+M:On("ADDON_LOADED", function(name)
+    if type(name) == "string" and (name:find("ObjectiveTracker", 1, true) or name:find("QuestWatch", 1, true)) then
+        BlizzardTracker()
+    end
+end)
 M:On("PLAYER_REGEN_ENABLED", function()
     if pending then BlizzardTracker(); layoutKey = nil; M:Update(true) end
 end)

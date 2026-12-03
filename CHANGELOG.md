@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.2
+- Quest tracker: Blizzard's quest tracker is now reliably switched off while ours is on – it is put into a hidden frame, so the game can't show it again (in combat it is made invisible until combat ends). Also caught when the game builds its tracker later. Switching our tracker off brings Blizzard's back.
+
 ## 2.20.1
 - Quest tracker: a click on an objective or on "Quest Complete!" opens the map at the quest – on clients with map and quest log in one window with the quest selected, otherwise the map of the quest's place (with Questie installed it marks quest givers and goals there).
 
