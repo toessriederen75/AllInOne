@@ -15,6 +15,18 @@ local ADDON, ns = ...
 if ns.env then setfenv(1, ns.env) end
 local AIO, L = ns.AIO, ns.L
 local Style = AIO.Style
+
+-- Cooldown spiral. On the newer client the times can be protected values,
+-- which can't be compared: they go to the spiral unchecked (it can show
+-- them), and nothing breaks if it can't.
+local function ShowCooldown(cd, start, dur, on)
+    local secret = _G.issecretvalue
+    if secret and (secret(start) or secret(dur) or secret(on)) then
+        if not pcall(cd.SetCooldown, cd, start, dur) then cd:Clear() end
+        return
+    end
+    if start and dur and dur > 1.5 and on ~= 0 then cd:SetCooldown(start, dur) else cd:Clear() end
+end
 local C = Style.color
 
 if GetLocale() == "deDE" then
@@ -529,7 +541,7 @@ local function ItemCooldown(b)
     local get = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
     if not get or not b.itemID then return end
     local start, dur, on = get(b.itemID)
-    if start and dur and dur > 1.5 and on ~= 0 then b.cd:SetCooldown(start, dur) else b.cd:Clear() end
+    ShowCooldown(b.cd, start, dur, on)
 end
 
 function M:Update(force)

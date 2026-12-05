@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.4
+- Quest tracker: cooldown times that the client protects no longer cause an error.
+
 ## 2.20.3
 - Quest tracker: no "action blocked" in combat any more (a line's height was changed there); a click on an objective in combat no longer opens the map.
 
