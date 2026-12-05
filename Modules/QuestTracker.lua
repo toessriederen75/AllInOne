@@ -356,6 +356,9 @@ end
 --- has them (map and quest log in one window), else the map of the quest's
 --- place – where Questie, if installed, marks the quest givers and goals.
 local function OpenQuest(q, place)
+    -- In combat the game's map must not be opened by an addon (its quest
+    -- pins then fail).
+    if InCombatLockdown() then return end
     if q.id and _G.QuestMapFrame_OpenToQuestDetails then
         if pcall(_G.QuestMapFrame_OpenToQuestDetails, q.id) then return end
     end
@@ -567,8 +570,8 @@ function M:Update(force)
         l.text:SetFontObject(r[1] == "group" and Style.Font(db.font + 1) or font)
         l.text:SetText(r[2])
         l.text:SetTextColor(r[3], r[4], r[5])
-        l:SetHeight(rowH)
         if not InCombatLockdown() then
+            l:SetHeight(rowH)
             local indent = r[6] + ((r[1] == "quest" and r[8]) and 22 or 0)
             l:ClearAllPoints()
             l:SetPoint("TOPLEFT", f, "TOPLEFT", indent, y)
