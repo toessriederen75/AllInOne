@@ -28,6 +28,7 @@ Modules\Buffs.lua
 Modules\Consumables.lua
 Modules\InfoBar.lua
 Modules\Tooltip.lua
+Modules\PlayerBorder.lua
 Modules\Minimap.lua
 Modules\ButtonBag.lua
 Modules\XPText.lua

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.21.0 – Elite Portrait
+- **Elite portrait** – frame your own portrait like an elite or rare mob (gold dragon, silver, silver dragon)
+
 ## 2.20.5
 - Chat: short channel names keep the channel number and a short name (*[1. Gen]*), so channel lines are no longer dropped on clients that protect chat values; web addresses are clickable in channels with short names switched off too.
 
