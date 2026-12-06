@@ -1,9 +1,7 @@
--- AllInOne: your own portrait framed like an elite, boss or rare mob.
+-- AllInOne: your own portrait framed like an elite or rare mob (classic dragon).
 --
--- Newer player frame (WoW Forever): the boss frame of the target frame,
--- mirrored, laid on the player frame's container – the gold frame, the gold
--- frame with wings or the silver one. Or the classic dragon of the older
--- target frame, cut to its dragon part and set around the portrait.
+-- Newer player frame (WoW Forever): the classic dragon of the older target
+-- frame, cut to its dragon part, mirrored and set around the portrait.
 -- Older player frame (one big frame picture, TBC): the classic elite or rare
 -- frame picture lies exactly over Blizzard's, mirrored.
 -- Blizzard's own textures are not changed. Thanks to Leatrix Plus for the
@@ -18,24 +16,15 @@ local AIO, L = ns.AIO, ns.L
 if GetLocale() == "deDE" then
     L["Elite portrait"]        = "Elite-Porträt"
     L["Your portrait framed like an elite or rare mob."] = "Dein Porträt umrandet wie bei einem Elite- oder Rar-Gegner."
-    L["Frames your own portrait like an elite, boss or rare mob."] =
-        "Umrandet dein eigenes Porträt wie bei einem Elite-, Boss- oder Rar-Gegner."
+    L["Frames your own portrait like an elite or rare mob."] =
+        "Umrandet dein eigenes Porträt wie bei einem Elite- oder Rar-Gegner."
     L["Style"]                 = "Stil"
-    L["Elite (gold)"]          = "Elite (gold)"
-    L["Boss (gold with wings)"] = "Boss (gold mit Flügeln)"
-    L["Rare (silver)"]         = "Rar (silbern)"
     L["Classic elite (gold dragon)"] = "Klassisch Elite (goldener Drache)"
     L["Classic rare (silver dragon)"] = "Klassisch Rar (silberner Drache)"
     L["Shift sideways"]        = "Seitlich verschieben"
     L["Shift up / down"]       = "Nach oben / unten verschieben"
 end
 
--- Newer frame: atlas and its place on the player frame's container.
-local MODERN = {
-    elite = { "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold", 0, -3 },
-    boss  = { "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold-Winged", -11, -8 },
-    rare  = { "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Rare-Silver", 0, -3 },
-}
 -- Classic frame pictures (the dragon part on the newer frame).
 local CLASSIC = {
     classicelite = "Interface\\TargetingFrame\\UI-TargetingFrame-Elite",
@@ -51,15 +40,12 @@ local OLDFRAME = {
 local M = AIO:NewModule("playerborder", {
     title    = L["Elite portrait"],
     short    = L["Your portrait framed like an elite or rare mob."],
-    desc     = L["Frames your own portrait like an elite, boss or rare mob."],
+    desc     = L["Frames your own portrait like an elite or rare mob."],
     category = "display",
     default  = false,
-    defaults = { style = "elite", x = 0, y = 0 },
+    defaults = { style = "classicelite", x = 0, y = 0 },
     options  = {
         { type = "select", key = "style", label = L["Style"], width = 220, values = {
-            { value = "elite", label = L["Elite (gold)"] },
-            { value = "boss", label = L["Boss (gold with wings)"] },
-            { value = "rare", label = L["Rare (silver)"] },
             { value = "classicelite", label = L["Classic elite (gold dragon)"] },
             { value = "classicrare", label = L["Classic rare (silver dragon)"] } } },
         { type = "slider", key = "x", label = L["Shift sideways"], min = -30, max = 30, step = 1 },
@@ -69,17 +55,16 @@ local M = AIO:NewModule("playerborder", {
 
 local tex
 
-local function AtlasInfo(name)
-    if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
-    local ok, info = pcall(C_Texture.GetAtlasInfo, name)
-    return ok and info or nil
-end
-
 function M:Apply()
     local frame = _G.PlayerFrame
     if not frame then return end
     if not self.enabled then if tex then tex:Hide() end return end
-    local style = self.db.style or "elite"
+    -- Older settings (modern styles) become the classic one of their colour.
+    local style = self.db.style
+    if style ~= "classicelite" and style ~= "classicrare" then
+        style = (style == "rare" or style == "rareelite") and "classicrare" or "classicelite"
+        self.db.style = style
+    end
     local x, y = self.db.x or 0, self.db.y or 0
     local container = frame.PlayerFrameContainer
     local portrait = container and container.PlayerPortrait or _G.PlayerPortrait
@@ -90,14 +75,7 @@ function M:Apply()
     tex:ClearAllPoints()
     tex:SetTexCoord(0, 1, 0, 1)
 
-    local modern = container and MODERN[style]
-    local info = modern and AtlasInfo(modern[1])
-    if modern and info then
-        -- Newer frame: the target frame's boss frame, mirrored.
-        tex:SetAtlas(modern[1], true)
-        tex:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
-        tex:SetPoint("TOPLEFT", container, "TOPLEFT", modern[2] + x, modern[3] + y)
-    elseif container and portrait then
+    if container and portrait then
         -- Newer frame, classic dragon: its part of the classic picture,
         -- mirrored, scaled from the 64 px target portrait to the player's.
         local file = CLASSIC[style] or OLDFRAME[style] or CLASSIC.classicelite
