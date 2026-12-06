@@ -203,15 +203,37 @@ end
 
 local SECRET_CLIENT = _G.issecretvalue ~= nil
 
--- Short channel numbers on the newer client: from the channel's own text
--- ("2. Handel - Stadt" -> "2"), before Blizzard builds the line.
+-- Short channel names on the newer client: "1. General - Elwynn Forest"
+-- becomes "1. Gen", in the channel's own text before Blizzard builds the
+-- line. Blizzard then checks that text against the channels of each chat
+-- tab and drops the line when it is shorter than the channel's name – so
+-- the short name is padded with empty colour codes to its old length (they
+-- show as nothing). Community channels are left alone.
+local SHORT_CHANNELS = {
+    General = "Gen", Trade = "Trade", LocalDefense = "LocDef", WorldDefense = "WorldDef",
+    LookingForGroup = "LFG", GuildRecruitment = "GRecruit",
+    Allgemein = "Allg", Handel = "Handel", LokaleVerteidigung = "LokVert",
+    WeltVerteidigung = "WeltVert", SucheNachGruppe = "SnG", Gildenrekrutierung = "GRekr",
+}
+local PADDING = "|cffffffff|r"
+
+local function ShortChannel(channel)
+    if channel:find("Community:", 1, true) then return nil end
+    local prefix, name = channel:match("^(%d+%. )(.+)$")
+    if not prefix then return nil end
+    local base = name:match("^(.-) %- ") or name
+    local new = prefix .. (SHORT_CHANNELS[base] or base)
+    if #new >= #channel then return nil end
+    return new .. PADDING:rep(math.ceil((#channel - #new) / #PADDING))
+end
+
 local function ChannelFilter(self, event, msg, author, lang, channel, ...)
-    if not (M.enabled and M.db.shortNames) or type(channel) ~= "string" or IsSecret(channel) then return false end
-    local num = channel:match("^(%d+)%.")
-    if not num then return false end
-    local new = num
-    if M.enabled and M.db.urls and type(msg) == "string" and not IsSecret(msg) then msg = Linkify(msg) end
-    return false, msg, author, lang, new, ...
+    if not M.enabled then return false end
+    if M.db.urls and type(msg) == "string" and not IsSecret(msg) then msg = Linkify(msg) end
+    if M.db.shortNames and type(channel) == "string" and not IsSecret(channel) then
+        channel = ShortChannel(channel) or channel
+    end
+    return false, msg, author, lang, channel, ...
 end
 
 local addFilter = _G.ChatFrame_AddMessageEventFilter

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.5
+- Chat: short channel names keep the channel number and a short name (*[1. Gen]*), so channel lines are no longer dropped on clients that protect chat values; web addresses are clickable in channels with short names switched off too.
+
 ## 2.20.4
 - Quest tracker: cooldown times that the client protects no longer cause an error.
 
