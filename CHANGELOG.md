@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.1
+- **Elite portrait sits right on the player frame**
+- **New styles: boss with wings, classic dragons**
+
 ## 2.21.0 – Elite Portrait
 - **Elite portrait** – frame your own portrait like an elite or rare mob (gold dragon, silver, silver dragon)
 
