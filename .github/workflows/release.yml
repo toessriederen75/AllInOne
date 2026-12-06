@@ -68,17 +68,3 @@ jobs:
           gh release create "v$VERSION" "build/$ADDON-$VERSION.zip" build/release.json \
             --target "$GITHUB_SHA" --title "$ADDON $VERSION" --notes-file notes.md
 
-      # Optional: the same notes into a Discord channel. Needs the repository
-      # secret DISCORD_WEBHOOK (the channel's webhook URL); without it this
-      # step does nothing.
-      - name: Post to Discord
-        if: steps.version.outputs.skip != 'true'
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        run: |
-          if [ -z "$DISCORD_WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret, skipped."; exit 0; fi
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v$VERSION"
-          NOTES="$(head -c 3500 notes.md)"
-          jq -n --arg title "$ADDON $VERSION" --arg url "$URL" --arg notes "$NOTES" \
-            '{username: "AllInOne", embeds: [{title: $title, url: $url, description: $notes, color: 15258703}]}' > discord.json
-          curl -sS -f -H "Content-Type: application/json" -d @discord.json "$DISCORD_WEBHOOK" || echo "Discord post failed."
