@@ -226,6 +226,7 @@ function Mail:StartOpenAll()
     self.running = true
     self.token = (self.token or 0) + 1
     self.gold, self.items = 0, 0
+    self.startMoney = GetMoney()
     self.index = GetInboxNumItems() or 0
     self.tries = 0
     self:RefreshOpenAll()
@@ -237,8 +238,18 @@ function Mail:StopOpenAll(reason)
     self.running = false
     self.token = (self.token or 0) + 1
     if reason then self:Print(reason) end
-    if self.db.report and ((self.gold or 0) > 0 or (self.items or 0) > 0) then
-        self:Print(L["Mail: collected %s and %d item(s)."], AIO.Money(self.gold), self.items)
+    if self.db.report then
+        -- The money arrives from the server a moment after it is taken (and
+        -- the game may take it together with the last item): count what
+        -- really came in, a second later.
+        local start, gold, items = self.startMoney, self.gold or 0, self.items or 0
+        After(1, function()
+            local got = start and (GetMoney() - start) or 0
+            if got < gold then got = gold end
+            if got > 0 or items > 0 then
+                Mail:Print(L["Mail: collected %s and %d item(s)."], AIO.Money(got), items)
+            end
+        end)
     end
     self:RefreshOpenAll()
 end

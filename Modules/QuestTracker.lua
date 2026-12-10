@@ -32,9 +32,9 @@ local C = Style.color
 if GetLocale() == "deDE" then
     L["Quest tracker"]           = "Quest-Tracker"
     L["All your quests by place, with objectives and quest items."] = "Alle Quests nach Ort, mit Zielen und Quest-Gegenständen."
-    L["Shows every quest of your log, grouped by the place it belongs to (the headers of the quest log), with level, objectives and a button for the item the quest needs. Click a place or a quest to fold it, Shift-click a quest to link it in the chat, right-click a quest to hide it from the tracker. Hold Alt and drag the title to move it."] =
-        "Zeigt alle Quests deines Questlogs, gruppiert nach dem Ort, zu dem sie gehören (die Überschriften des Questlogs), mit Stufe, Zielen und einem Knopf für den Gegenstand, den die Quest braucht. Klick auf einen Ort oder eine Quest klappt sie ein, Shift-Klick auf eine Quest verlinkt sie im Chat, Rechtsklick blendet sie im Tracker aus. Mit gedrückter Alt-Taste und Ziehen am Titel verschiebst du ihn."
-    L["Only watched quests"]     = "Nur verfolgte Quests"
+    L["Shows the quests you track in the quest log (or every quest of your log), grouped by the place it belongs to (the headers of the quest log), with level, objectives and a button for the item the quest needs. Click a place or a quest to fold it, Shift-click a quest to link it in the chat, right-click a quest to stop tracking it. Hold Alt and drag the title to move it."] =
+        "Zeigt die Quests, die du im Questlog verfolgst (oder alle Quests deines Questlogs), gruppiert nach dem Ort, zu dem sie gehören (die Überschriften des Questlogs), mit Stufe, Zielen und einem Knopf für den Gegenstand, den die Quest braucht. Klick auf einen Ort oder eine Quest klappt sie ein, Shift-Klick auf eine Quest verlinkt sie im Chat, Rechtsklick hört auf, sie zu verfolgen. Mit gedrückter Alt-Taste und Ziehen am Titel verschiebst du ihn."
+    L["Only quests tracked in the quest log"] = "Nur Quests, die im Questlog verfolgt werden"
     L["Current zone first"]      = "Aktuelle Zone zuerst"
     L["Hide Blizzard's quest tracker"] = "Blizzards Quest-Tracker ausblenden"
     L["Show quest items"]        = "Quest-Gegenstände zeigen"
@@ -56,7 +56,7 @@ if GetLocale() == "deDE" then
 end
 
 local defaults = {
-    watchedOnly = false, zoneFirst = true, hideBlizzard = true, items = true, showDone = false,
+    follow = true, zoneFirst = true, hideBlizzard = true, items = true, showDone = false,
     width = 260, height = 520, font = 12,
     point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -80, -260 },
     folded = {}, hidden = {}, collapsed = false,
@@ -65,13 +65,13 @@ local defaults = {
 local M = AIO:NewModule("questtracker", {
     title    = L["Quest tracker"],
     short    = L["All your quests by place, with objectives and quest items."],
-    desc     = L["Shows every quest of your log, grouped by the place it belongs to (the headers of the quest log), with level, objectives and a button for the item the quest needs. Click a place or a quest to fold it, Shift-click a quest to link it in the chat, right-click a quest to hide it from the tracker. Hold Alt and drag the title to move it."],
+    desc     = L["Shows the quests you track in the quest log (or every quest of your log), grouped by the place it belongs to (the headers of the quest log), with level, objectives and a button for the item the quest needs. Click a place or a quest to fold it, Shift-click a quest to link it in the chat, right-click a quest to stop tracking it. Hold Alt and drag the title to move it."],
     category = "quests",
     default  = true,
     defaults = defaults,
     options  = {
         { type = "toggle", key = "hideBlizzard", label = L["Hide Blizzard's quest tracker"] },
-        { type = "toggle", key = "watchedOnly", label = L["Only watched quests"], half = true },
+        { type = "toggle", key = "follow", label = L["Only quests tracked in the quest log"] },
         { type = "toggle", key = "zoneFirst", label = L["Current zone first"], half = true },
         { type = "toggle", key = "items", label = L["Show quest items"], half = true },
         { type = "toggle", key = "showDone", label = L["Finished objectives"], half = true },
@@ -101,13 +101,31 @@ local function MaxQuests()
     return _G.MAX_QUESTLOG_QUESTS or _G.MAX_QUESTS or 25
 end
 
+-- Whether the quest is tracked in the quest log (its tick there).
 local function IsWatched(index, questID)
+    if _G.IsQuestWatched and index then
+        local ok, w = pcall(_G.IsQuestWatched, index)
+        if ok then return w and true or false end
+    end
     if CQ.GetQuestWatchType and questID then
         local ok, t = pcall(CQ.GetQuestWatchType, questID)
         if ok then return t ~= nil end
     end
-    if IsQuestWatched then return IsQuestWatched(index) and true or false end
+    if CQ.IsQuestWatched and questID then
+        local ok, w = pcall(CQ.IsQuestWatched, questID)
+        if ok then return w and true or false end
+    end
     return true
+end
+
+-- Stops tracking the quest in the quest log too.
+local function Unwatch(index, questID)
+    if CQ.RemoveQuestWatch and questID then
+        if pcall(CQ.RemoveQuestWatch, questID) then return true end
+    end
+    if _G.RemoveQuestWatch and index then
+        if pcall(_G.RemoveQuestWatch, index) then return true end
+    end
 end
 
 local function Tag(questID)
@@ -283,7 +301,7 @@ local function Collect()
                 groups[#groups + 1] = current
             else
                 count = count + 1
-                if (not db.watchedOnly or IsWatched(i, questID)) and not (questID and db.hidden[questID]) then
+                if (not db.follow or IsWatched(i, questID)) and not (questID and db.hidden[questID]) then
                     if not current then
                         current = { name = "", quests = {} }
                         groups[#groups + 1] = current
@@ -405,7 +423,8 @@ local function Line(i)
         elseif d.quest then
             local q = d.quest
             if button == "RightButton" then
-                if q.id then M.db.hidden[q.id] = true end
+                -- Following the quest log: untrack it there as well.
+                if not (M.db.follow and Unwatch(q.index, q.id)) and q.id then M.db.hidden[q.id] = true end
             elseif IsShiftKeyDown() and q.id and GetQuestLink then
                 local link = GetQuestLink(q.id) or GetQuestLink(q.index)
                 if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
@@ -713,6 +732,7 @@ end
 
 M:On("QUEST_LOG_UPDATE", function() if not quiet then Later() end end)
 M:On("QUEST_WATCH_LIST_CHANGED", Later)
+M:On("QUEST_WATCH_UPDATE", Later)
 M:On("UNIT_QUEST_LOG_CHANGED", function(unit) if unit == "player" then Later() end end)
 M:On("ZONE_CHANGED_NEW_AREA", Later)
 M:On("ZONE_CHANGED", Later)

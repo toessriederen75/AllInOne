@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.0
+- **Quest tracker follows the quest log: untracked quests disappear**
+- **Mail: "Open all" reports the money you really collected**
+
 ## 2.21.2
 - **Elite portrait: classic gold and silver dragon only**
 
