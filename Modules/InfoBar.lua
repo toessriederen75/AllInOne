@@ -385,14 +385,42 @@ local function Currency(id)
     return 0
 end
 
+-- Finds a currency in the currency list by its name (clients differ in the
+-- id and in which of the old functions still answer). Remembered once found.
+local found = {}
+local function ByName(key, names)
+    if found[key] ~= nil then return found[key] and Currency(found[key]) or 0 end
+    local C = C_CurrencyInfo
+    if not (C and C.GetCurrencyListSize and C.GetCurrencyListInfo) then found[key] = false return 0 end
+    for i = 1, C.GetCurrencyListSize() or 0 do
+        local ok, info = pcall(C.GetCurrencyListInfo, i)
+        if ok and info and not info.isHeader and names[info.name] then
+            local link = C.GetCurrencyListLink and C.GetCurrencyListLink(i)
+            local id = link and tonumber(link:match("currency:(%d+)"))
+            if id then found[key] = id end
+            return info.quantity or 0
+        end
+    end
+    return 0
+end
+
+local HONOR = { ["Honor Points"] = true, ["Honor"] = true, ["Ehrenpunkte"] = true, ["Ehre"] = true }
+local ARENA = { ["Arena Points"] = true, ["Arenapunkte"] = true }
+
+-- The highest of what the ways to ask answer: an old function may still be
+-- there but only answer 0.
 local function HonorPoints()
-    if GetHonorCurrency then return GetHonorCurrency() or 0 end
-    return Currency(1901)
+    local n = math.max(Currency(1901), Currency(1792))
+    if GetHonorCurrency then n = math.max(n, GetHonorCurrency() or 0) end
+    if n == 0 then n = ByName("honor", HONOR) end
+    return n
 end
 
 local function ArenaPoints()
-    if GetArenaCurrency then return GetArenaCurrency() or 0 end
-    return Currency(1900)
+    local n = Currency(1900)
+    if GetArenaCurrency then n = math.max(n, GetArenaCurrency() or 0) end
+    if n == 0 then n = ByName("arena", ARENA) end
+    return n
 end
 
 local function PlayerPosition()

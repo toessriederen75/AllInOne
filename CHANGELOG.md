@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.1
+- **Info bar: honor and arena points shown correctly**
+
 ## 2.22.0
 - **Quest tracker follows the quest log: untracked quests disappear**
 - **Mail: "Open all" reports the money you really collected**
