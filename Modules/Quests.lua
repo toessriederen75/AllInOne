@@ -34,6 +34,7 @@ if GetLocale() == "deDE" then
     L["Picks finished and new quests from the NPC's dialog."]
         = "Wählt erledigte und neue Quests aus dem Dialog des NPCs."
     L["Skip daily and repeatable quests"]       = "Tägliche und wiederholbare Quests auslassen"
+    L["Skip low-level (grey) quests"]           = "Niedrigstufige (graue) Quests auslassen"
     L["Quest %d"]                               = "Quest %d"
     L["Allegiance to the Aldor"]                = "Treue zu den Aldor"
     L["Allegiance to the Scryers"]              = "Treue zu den Sehern"
@@ -103,7 +104,7 @@ local Q = AIO:NewModule("questauto", {
     default  = true,
     defaults = {
         modifier = "SHIFT", accept = true, shared = false, turnin = true, bestReward = false,
-        markBest = true, gossip = true, skipRepeat = false, escort = true,
+        markBest = true, gossip = true, skipRepeat = false, skipTrivial = true, escort = true,
     },
 })
 
@@ -123,6 +124,24 @@ end
 local function CurrentQuestID()
     local id = Call(_G.GetQuestID)
     if id and id > 0 then return id end
+end
+
+-- Low level: grey in the quest log, it gives (almost) no experience.
+local function IsTrivialID(id)
+    local CQ = C_QuestLog
+    if id and CQ and CQ.IsQuestTrivial then
+        local ok, t = pcall(CQ.IsQuestTrivial, id)
+        if ok and t ~= nil then return t and true or false end
+    end
+    return false
+end
+
+local function IsTrivialLevel(level)
+    level = tonumber(level)
+    if not level or level <= 0 then return false end
+    local grey = _G.GetQuestGreenRange and (UnitLevel("player") - GetQuestGreenRange("player")) or nil
+    if not grey and _G.UnitQuestTrivialLevelRange then grey = UnitLevel("player") - UnitQuestTrivialLevelRange("player") end
+    return grey ~= nil and level < grey
 end
 
 local function CurrentIsRepeatable()
@@ -165,6 +184,7 @@ end
 
 Q:On("QUEST_DETAIL", function()
     if not Q.db.accept or not Q:MayHandle("detail") then return end
+    if Q.db.skipTrivial and IsTrivialID(CurrentQuestID()) then return end
     if Q.db.escort and IsEscort() then
         local title = Call(_G.GetTitleText) or ""
         Q:Print(L["Escort quest – accept it yourself when everyone is ready: %s"], title)
@@ -298,6 +318,7 @@ local function GossipQuests(kind)
                 list[#list + 1] = {
                     questID = q.questID, title = q.title, index = i,
                     isComplete = q.isComplete,
+                    trivial = q.isTrivial or IsTrivialLevel(q.questLevel),
                     repeatable = q.repeatable or (q.frequency and q.frequency > 0) or false,
                 }
             end
@@ -316,6 +337,7 @@ local function GossipQuests(kind)
                 q.isComplete = packed[base + 4] and true or false
             else
                 local freq = packed[base + 4]
+                q.trivial = packed[base + 3] and true or IsTrivialLevel(packed[base + 2])
                 q.repeatable = (type(freq) == "number" and freq > 0) or packed[base + 5] and true or false
             end
             list[#list + 1] = q
@@ -334,9 +356,10 @@ local function SelectGossipQuest(kind, q, modern)
     return Call(kind == "active" and _G.SelectGossipActiveQuest or _G.SelectGossipAvailableQuest, q.index)
 end
 
-function Q:Allowed(q)
+function Q:Allowed(q, accepting)
     if q.questID and self:IsExcluded(q.questID) then return false end
     if self.db.skipRepeat and q.repeatable then return false end
+    if accepting and self.db.skipTrivial and (q.trivial or IsTrivialID(q.questID)) then return false end
     return true
 end
 
@@ -351,7 +374,7 @@ Q:On("GOSSIP_SHOW", function()
     if Q.db.accept then
         local available, modern = GossipQuests("available")
         for _, q in ipairs(available) do
-            if Q:Allowed(q) then return SelectGossipQuest("available", q, modern) end
+            if Q:Allowed(q, true) then return SelectGossipQuest("available", q, modern) end
         end
     end
 end)
@@ -381,9 +404,9 @@ Q:On("QUEST_GREETING", function()
     if Q.db.accept then
         local n = Call(_G.GetNumAvailableQuests) or 0
         for i = 1, n do
-            local _, frequency, repeatable, _, id = Call(_G.GetAvailableQuestInfo, i)
-            local q = { questID = id, repeatable = repeatable or (type(frequency) == "number" and frequency > 0) }
-            if Q:Allowed(q) then return Call(_G.SelectAvailableQuest, i) end
+            local trivial, frequency, repeatable, _, id = Call(_G.GetAvailableQuestInfo, i)
+            local q = { questID = id, trivial = trivial and true or false, repeatable = repeatable or (type(frequency) == "number" and frequency > 0) }
+            if Q:Allowed(q, true) then return Call(_G.SelectAvailableQuest, i) end
         end
     end
 end)
@@ -473,6 +496,7 @@ Q.options = {
     { type = "toggle", key = "gossip", label = L["Handle quests in NPC dialogs"],
       desc = L["Picks finished and new quests from the NPC's dialog."] },
     { type = "toggle", key = "skipRepeat", label = L["Skip daily and repeatable quests"] },
+    { type = "toggle", key = "skipTrivial", label = L["Skip low-level (grey) quests"] },
 }
 
 -- The editable exclusion list was taken out; an old saved one is dropped.
