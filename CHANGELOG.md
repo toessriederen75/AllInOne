@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.24.0
+- **Missing buffs: Righteous Fury reminder for Protection paladins**
+
 ## 2.23.0
 - **Auto accept skips low-level (grey) quests**
 

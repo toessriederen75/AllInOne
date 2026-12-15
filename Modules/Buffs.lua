@@ -51,6 +51,7 @@ if GetLocale() == "deDE" then
     L["Blessing"] = "Segen"
     L["Aura"] = "Aura"
     L["Righteous Fury"] = "Zorn der Gerechtigkeit"
+    L["Righteous Fury (Protection only)"] = "Zorn der Gerechtigkeit (nur als Schutz)"
     L["Aspect"] = "Aspekt"
     L["Trueshot Aura"] = "Aura des Volltreffers"
     L["Shout"] = "Ruf"
@@ -94,7 +95,8 @@ local CLASSES = {
         { key = "aura", label = L["Aura"],
           spells = { 465, 7294, 19746, 19876, 19888, 19891, 32223, 20218 },
           cast = { 465, 7294, 19746, 19876, 19888, 19891, 32223, 20218 } },
-        { key = "fury", label = L["Righteous Fury"], spells = { 25780 }, cast = { 25780 }, off = true },
+        -- Only for tanks: shown while most talent points are in Protection.
+        { key = "furytank", label = L["Righteous Fury (Protection only)"], spells = { 25780 }, cast = { 25780 }, prot = true },
     },
     HUNTER = {
         { key = "aspect", label = L["Aspect"],
@@ -168,6 +170,28 @@ local function Known(id)
     if _G.IsSpellKnown and IsSpellKnown(id) then return true end
     local name = SpellName(id)
     return name ~= nil and SpellInfo(name) ~= nil
+end
+
+--- Is the player a Protection paladin (the specialisation, or most talent
+--- points in the Protection tree)?
+local function IsProtection()
+    if _G.GetSpecialization and _G.GetSpecializationInfo then
+        local ok, spec = pcall(GetSpecialization)
+        if ok and spec then
+            local ok2, id = pcall(GetSpecializationInfo, spec)
+            if ok2 and type(id) == "number" then return id == 66 end
+        end
+    end
+    if not _G.GetTalentTabInfo then return false end
+    local points = {}
+    for tab = 1, 3 do
+        local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab)
+        -- Older clients: name, icon, points, file. Newer: id, name, text, icon, points.
+        local n = ok and ((type(c) == "number" and c) or (type(e) == "number" and e)) or 0
+        points[tab] = n
+    end
+    -- Paladin trees: Holy, Protection, Retribution.
+    return points[2] > 0 and points[2] > points[1] and points[2] > points[3]
 end
 
 --- The spell to cast for an entry, or nil when none is known.
@@ -458,7 +482,7 @@ local function Collect(self)
                         out[#out + 1] = { entry = e, spell = spell, left = left }
                     end
                 end
-            else
+            elseif not e.prot or IsProtection() then
                 local spell = CastSpell(self, e)
                 if spell then
                     local best
@@ -630,6 +654,10 @@ M:On("UNIT_AURA", function(unit) if unit == "player" then Request() end end)
 M:On("UNIT_INVENTORY_CHANGED", function(unit) if unit == "player" then Request() end end)
 M:On("PLAYER_EQUIPMENT_CHANGED", Request)
 M:On("SPELLS_CHANGED", Request)
+M:On("CHARACTER_POINTS_CHANGED", Request)
+M:On("PLAYER_TALENT_UPDATE", Request)
+M:On("ACTIVE_TALENT_GROUP_CHANGED", Request)
+M:On("PLAYER_SPECIALIZATION_CHANGED", Request)
 M:On("LEARNED_SPELL_IN_TAB", Request)
 M:On("PLAYER_ENTERING_WORLD", Request)
 M:On("PLAYER_ALIVE", Request)
