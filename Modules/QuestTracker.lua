@@ -118,6 +118,30 @@ local function IsWatched(index, questID)
     return true
 end
 
+-- Tracked, by the quest alone (for quests of folded places, which have no
+-- line in the quest log right now). Unknown: not shown.
+local function WatchedByID(questID)
+    if not questID then return false end
+    if CQ.GetQuestWatchType then
+        local ok, t = pcall(CQ.GetQuestWatchType, questID)
+        if ok then return t ~= nil end
+    end
+    if CQ.IsQuestWatched then
+        local ok, w = pcall(CQ.IsQuestWatched, questID)
+        if ok then return w and true or false end
+    end
+    -- Classic: the watch list holds quest log lines; folded ones are not
+    -- among them, so look the quest up in the list of watches.
+    if _G.GetNumQuestWatches and _G.GetQuestIndexForWatch and CQ.GetQuestIDForLogIndex then
+        for w = 1, GetNumQuestWatches() or 0 do
+            local idx = GetQuestIndexForWatch(w)
+            local ok, id = pcall(CQ.GetQuestIDForLogIndex, idx)
+            if ok and id == questID then return true end
+        end
+    end
+    return false
+end
+
 -- Stops tracking the quest in the quest log too.
 local function Unwatch(index, questID)
     if CQ.RemoveQuestWatch and questID then
@@ -315,12 +339,20 @@ local function Collect()
             end
         end
     end
-    -- Folded places we could not open: the quests read last time.
+    -- Folded places we could not open: the quests read last time, as far
+    -- as they are still tracked. What was read openly is remembered as it
+    -- is, also when nothing of the place is tracked.
     for _, g in ipairs(groups) do
-        if #g.quests == 0 and folded[g.name] and not opened and cache[g.name] then
-            g.quests = cache[g.name]
-            count = count + #g.quests
-        elseif #g.quests > 0 then
+        if #g.quests == 0 and folded[g.name] and not opened then
+            local keep = {}
+            for _, q in ipairs(cache[g.name] or {}) do
+                if (not db.follow or WatchedByID(q.id)) and not (q.id and db.hidden[q.id]) then
+                    keep[#keep + 1] = q
+                end
+            end
+            g.quests = keep
+            count = count + #keep
+        else
             cache[g.name] = g.quests
         end
     end

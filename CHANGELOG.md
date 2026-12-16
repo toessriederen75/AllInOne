@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.24.1
+- **Quest tracker: folding a place in the quest log no longer shows untracked quests**
+
 ## 2.24.0
 - **Missing buffs: Righteous Fury reminder for Protection paladins**
 
