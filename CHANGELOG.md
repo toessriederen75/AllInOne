@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.25.2
+- **Fixed: buff times in minutes now written into Blizzard's own text**
+
 ## 2.25.1
 - **Fixed: buff times not shown at all**
 
