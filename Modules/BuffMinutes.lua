@@ -79,9 +79,10 @@ local function Overlay(b, d)
         o:SetFontObject(d:GetFontObject() or GameFontNormalSmall)
         local font, size, flags = d:GetFont()
         if font then o:SetFont(font, size, flags) end
-        o:SetPoint("TOPLEFT", d, "TOPLEFT")
-        o:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT")
-        o:SetJustifyH(d:GetJustifyH() or "CENTER")
+        -- Centred on Blizzard's text, with room of its own: "118 m" is
+        -- wider than "2 h" and would be cut off in that text's box.
+        o:SetPoint("CENTER", d, "CENTER")
+        o:SetWordWrap(false)
         overlays[b] = o
     end
     return o
@@ -98,7 +99,12 @@ local function Do(b, filter, now)
     o:SetText(Format(left))
     o:SetTextColor(d:GetTextColor())
     o:Show()
-    d:SetAlpha(0)
+    -- Blizzard's text only goes when ours is really there.
+    if o:IsVisible() and (o:GetStringWidth() or 0) > 0 then
+        d:SetAlpha(0)
+    else
+        Restore(b)
+    end
 end
 
 local function Each(fn)

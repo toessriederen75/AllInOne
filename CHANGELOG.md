@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.25.1
+- **Fixed: buff times not shown at all**
+
 ## 2.25.0
 - **Buff times in minutes instead of hours**
 
