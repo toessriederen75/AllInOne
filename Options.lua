@@ -161,6 +161,11 @@ local function BuildModulePage(page, m)
         fs:SetPoint("TOPLEFT", 16, y)
         y = y - h - 10
     end
+    if m.blockedBy then
+        local fs, h = Paragraph(content, "|cffff8040" .. L["Paused: %s is installed and takes care of this."]:format(m.blockedBy) .. "|r", width - 16)
+        fs:SetPoint("TOPLEFT", 16, y)
+        y = y - h - 10
+    end
 
     page.entries = {}
     page.entriesTop = y

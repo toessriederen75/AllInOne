@@ -105,6 +105,7 @@ if GetLocale() == "deDE" then
     L["Switch whole modules on and off here. Click a name for its settings."] =
         "Hier schaltest du ganze Module ein und aus. Ein Klick auf einen Namen öffnet seine Einstellungen."
     L["%s is switched off after a /reload."] = "%s ist nach einem /reload ausgeschaltet."
+    L["Paused: %s is installed and takes care of this."] = "Pausiert: %s ist installiert und übernimmt das."
     L["Replace the default windows"] = "Standardfenster ersetzen"
     L["Changes here take effect after a /reload."] = "Änderungen hier wirken nach einem /reload."
     L["Items"]                = "Gegenstände"

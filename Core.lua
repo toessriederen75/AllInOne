@@ -382,10 +382,41 @@ function AIO:ModuleDB(key)
     return db
 end
 
+-- The first add-on of the module's conflicts list that is loaded, if any.
+local function Conflict(m)
+    -- A module can also check itself (another add-on's own setting).
+    if m.conflictCheck then
+        local ok, name = pcall(m.conflictCheck, m)
+        if ok and name then return name end
+    end
+    if not m.conflicts then return end
+    local Loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    for _, name in ipairs(m.conflicts) do
+        if Loaded and Loaded(name) then return name end
+    end
+end
+
+--- Looks again whether another add-on takes over a module's job (its
+--- setting may have changed): the module pauses or comes back.
+function AIO:RecheckConflict(key)
+    local m = self.modules[key]
+    if not m or not m.db or not m.db.enabled then return end
+    local was = m.blockedBy
+    if Conflict(m) ~= was then
+        if InCombatLockdown() then return end
+        self:SetModuleEnabled(key, true)
+    end
+end
+
 function AIO:SetModuleEnabled(key, on)
     local m = self.modules[key]
     if not m or m.alwaysOn then return end
     m.db.enabled = on and true or false
+    m.blockedBy = Conflict(m)
+    if on and m.blockedBy then
+        on = false   -- paused; the setting stays on
+        m.db.enabled = true
+    end
     if on and not m.enabled then
         m.enabled = true
         if m.OnEnable then
@@ -407,7 +438,9 @@ function AIO:EnableModules()
     for _, key in ipairs(self.moduleOrder) do
         local m = self.modules[key]
         m.db = self:ModuleDB(key)
-        if m.alwaysOn or m.db.enabled then
+        -- Another add-on does this job: stay off, the setting is kept.
+        m.blockedBy = Conflict(m)
+        if m.alwaysOn or (m.db.enabled and not m.blockedBy) then
             m.enabled = true
             if m.OnEnable then
                 local ok, err = pcall(m.OnEnable, m)

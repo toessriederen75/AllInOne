@@ -69,6 +69,15 @@ local M = AIO:NewModule("questtracker", {
     category = "quests",
     default  = true,
     defaults = defaults,
+    -- Questie brings its own tracker: while that is on, ours pauses.
+    conflictCheck = function()
+        local q = _G.Questie
+        local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)("Questie")
+        if not loaded or type(q) ~= "table" then return end
+        local p = q.db and q.db.profile
+        if type(p) == "table" and p.trackerEnabled == false then return end
+        return "Questie"
+    end,
     options  = {
         { type = "toggle", key = "hideBlizzard", label = L["Hide Blizzard's quest tracker"] },
         { type = "toggle", key = "follow", label = L["Only quests tracked in the quest log"] },
@@ -782,4 +791,11 @@ M:On("ADDON_LOADED", function(name)
 end)
 M:On("PLAYER_REGEN_ENABLED", function()
     if pending then BlizzardTracker(); layoutKey = nil; M:Update(true) end
+end)
+
+-- Questie's tracker can be switched on and off in Questie's options: look
+-- again now and then, and after login once Questie has its settings.
+C_Timer.After(5, function()
+    if C_Timer.NewTicker then C_Timer.NewTicker(5, function() AIO:RecheckConflict("questtracker") end) end
+    AIO:RecheckConflict("questtracker")
 end)

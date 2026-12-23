@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.25.3
+- **Quest tracker pauses while Questie's tracker is on**
+
 ## 2.25.2
 - **Fixed: buff times in minutes now written into Blizzard's own text**
 
